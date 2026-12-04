@@ -119,6 +119,8 @@ body.wt aside,body.wt #ctl,body.wt #dock,body.wt .tgl,body.wt #legend,body.wt #e
 <div id="eq"></div><div id="gf"></div><div id="tip"></div>
 <script>
 const D=Math.PI/180,$=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+let FSC=1,FLAT=false;
+{const fd0=typeof CanvasRenderingContext2D!=='undefined'&&Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');if(fd0&&fd0.set)Object.defineProperty(ctx,'font',{configurable:true,get(){return fd0.get.call(ctx)},set(v){fd0.set.call(ctx,FSC===1?v:String(v).replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(n*FSC)+'px'))}})}
 const EPS=23.4393,M=[[-0.0548755604,-0.8734370902,-0.4838350155],[0.4941094279,-0.4448296300,0.7469822445],[-0.8676661490,-0.1980763734,0.4559837762]];
 const SYS=[
 ['Horizontal','Az','Alt','<b>Plane:</b> local horizon. <b>Pole:</b> zenith. <b>Origin:</b> north point. <b>Azimuth</b> runs north → east, 0–360°. <b>Altitude</b> is measured up from the horizon; zenith distance = 90° − altitude. Depends on place and time.'],
@@ -177,32 +179,32 @@ function proj(p,k=1){if(BAS)p=[BAS[0][0]*p[0]+BAS[0][1]*p[1]+BAS[0][2]*p[2],BAS[
 let FG,SOLID=0,HOT=[],LBL=[],BAS=null;
 let GUX=1,GUY=0,GB=1;
 function groundSetup(){const q=proj([0,0,-1],1),dx=q[0]-cx,dy=q[1]-cy,L=Math.hypot(dx,dy),m=Math.min(1,L/R);if(m<1e-3){GUX=1;GUY=0;GB=1}else{GUX=dx/L;GUY=dy/L;GB=Math.sqrt(Math.max(0,1-m*m))}}
-function gf(q){if(GRDOP<=0||q[2]<=0)return 1;const dx=(q[0]-cx)/R,dy=(q[1]-cy)/R;if(dx*dx+dy*dy>1.02)return 1;const sx=dx*GUX+dy*GUY,sy=-dx*GUY+dy*GUX;return(sx>=0||sx*sx/(GB*GB+1e-9)+sy*sy<=1)?1-GRDOP:1}
+function gf(q){if(FLAT||GRDOP<=0||q[2]<=0)return 1;const dx=(q[0]-cx)/R,dy=(q[1]-cy)/R;if(dx*dx+dy*dy>1.02)return 1;const sx=dx*GUX+dy*GUY,sy=-dx*GUY+dy*GUX;return(sx>=0||sx*sx/(GB*GB+1e-9)+sy*sy<=1)?1-GRDOP:1}
 function line(f,t0,t1,col,w,k=1,dash){const n=Math.max(8,Math.ceil(Math.abs(t1-t0)/4)),P=[];for(let i=0;i<=n;i++)P.push(proj(f(t0+(t1-t0)*i/n),k));
  ctx.lineWidth=w;ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.lineJoin='round';ctx.lineCap=SOLID&&!dash?'round':'butt';
  const mid=j=>{const a=P[j],b=P[j+1];return[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]};
  if(SOLID){let j=0;while(j<n){const fj=gf(mid(j));let e=j+1;while(e<n&&Math.abs(gf(mid(e))-fj)<.01)e++;
    if(fj>.005){ctx.globalAlpha=fj;ctx.beginPath();ctx.moveTo(P[j][0],P[j][1]);for(let i=j+1;i<=e;i++)ctx.lineTo(P[i][0],P[i][1]);ctx.stroke()}j=e}}
- else{for(let j=0;j<n;j++){const m=mid(j),fj=(m[2]<0?1:.25)*gf(m);if(fj>.005){ctx.globalAlpha=fj;ctx.beginPath();ctx.moveTo(P[j][0],P[j][1]);ctx.lineTo(P[j+1][0],P[j+1][1]);ctx.stroke()}}}
+ else{for(let j=0;j<n;j++){const m=mid(j),fj=(FLAT||m[2]<0?1:.25)*gf(m);if(fj>.005){ctx.globalAlpha=fj;ctx.beginPath();ctx.moveTo(P[j][0],P[j][1]);ctx.lineTo(P[j+1][0],P[j+1][1]);ctx.stroke()}}}
  ctx.globalAlpha=1;ctx.setLineDash([]);ctx.lineCap='butt'}
-function lab(p,t,col,k=1.0,dx=6,dy=-6,bold){const q=proj(p,k);LBL.push(()=>{ctx.globalAlpha=(q[2]<0?1:.35)*gf(q);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],3,0,7);ctx.fill();
+function lab(p,t,col,k=1.0,dx=6,dy=-6,bold){const q=proj(p,k);LBL.push(()=>{ctx.globalAlpha=((FLAT||q[2]<0)?1:.35)*gf(q);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],3,0,7);ctx.fill();
  ctx.font=(bold?'600 ':'')+'12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';ctx.fillText(t,q[0]+dx,q[1]+dy);if(TIP[t])HOT.push({x0:q[0]-9,y0:q[1]+Math.min(dy-12,-9),x1:q[0]+dx+ctx.measureText(t).width+3,y1:q[1]+Math.max(dy,0)+4,t,d:TIP[t]});ctx.globalAlpha=1});return q}
 function labText(p,t,col,oy=-13){const q1=proj(p,1),lg=t.length>2;
- LBL.push(()=>{const ex=q1[0]+(lg?10:13),ey=q1[1]+oy;ctx.globalAlpha=(q1[2]<0?1:.5)*gf(q1);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q1[0],q1[1],3.5,0,7);ctx.fill();
+ LBL.push(()=>{const ex=q1[0]+(lg?10:13)*FSC,ey=q1[1]+oy*FSC;ctx.globalAlpha=((FLAT||q1[2]<0)?1:.5)*gf(q1);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q1[0],q1[1],3.5,0,7);ctx.fill();
   ctx.font=lg?'700 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace':'700 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';ctx.textAlign=lg?'left':'center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--sky');ctx.strokeText(t,ex,ey);ctx.fillStyle=col;ctx.fillText(t,ex,ey);
   const w=ctx.measureText(t).width;ctx.textAlign='start';ctx.textBaseline='alphabetic';if(TIP[t])HOT.push(lg?{x0:ex-4,y0:ey-12,x1:ex+w+4,y1:ey+12,t,d:TIP[t]}:{x0:ex-14,y0:ey-13,x1:ex+14,y1:ey+13,t,d:TIP[t]});ctx.globalAlpha=1})}
 function labOut(p,t,col,tip){const q1=proj(p,1),q2=proj(p,1.2);let dx=q2[0]-q1[0],dy=q2[1]-q1[1],L=Math.hypot(dx,dy);
  if(L<26){dx=q1[0]-cx;dy=q1[1]-cy;L=Math.hypot(dx,dy);if(L<1){dx=0;dy=-1;L=1}}
  const len=Math.max(L,26),ux=dx/L,uy=dy/L,ex=q1[0]+ux*len,ey=q1[1]+uy*len;
- LBL.push(()=>{const a=(q1[2]<0?1:.5)*gf(q1),cs=getComputedStyle(document.body);ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(q1[0],q1[1]);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.arc(q1[0],q1[1],3.5,0,7);ctx.fill();
+ LBL.push(()=>{const a=((FLAT||q1[2]<0)?1:.5)*gf(q1),cs=getComputedStyle(document.body);ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(q1[0],q1[1]);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.arc(q1[0],q1[1],3.5,0,7);ctx.fill();
   ctx.font='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';const w=ctx.measureText(t).width+14,h=22,bx=ex+ux*(w/2),by=ey+uy*(h/2),x=bx-w/2,y=by-h/2,r=6;
   ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
   ctx.fillStyle=cs.getPropertyValue('--pan');ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();
   ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,bx,by+.5);ctx.textAlign='start';ctx.textBaseline='alphabetic';
   const dd=tip||TIP[t];if(dd)HOT.push({x0:x,y0:y,x1:x+w,y1:y+h,t:tip?'Zero point':t,d:dd});ctx.globalAlpha=1})}
-function arcLabel(f,t,txt,col,k=1,key){const q=proj(f(t),k),sd=SOLID;LBL.push(()=>{const a=((sd||q[2]<0)?1:.5)*gf(q),cs=getComputedStyle(document.body);
- ctx.font='600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';const w=ctx.measureText(txt).width+14,h=21,r=6,dx=q[0]-cx,dy=q[1]-cy,L=Math.hypot(dx,dy)||1,
- bx=k>1?q[0]+dx/L*(w/2+3):q[0]+w/2+5,by=k>1?q[1]+dy/L*(h/2+3):q[1]-h/2-3,x=bx-w/2,y=by-h/2;
+function arcLabel(f,t,txt,col,k=1,key){const q=proj(f(t),k),sd=SOLID;LBL.push(()=>{const a=((sd||FLAT||q[2]<0)?1:.5)*gf(q),cs=getComputedStyle(document.body);
+ ctx.font='600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';const w=ctx.measureText(txt).width+14*FSC,h=21*FSC,r=6,dx=q[0]-cx,dy=q[1]-cy,L=Math.hypot(dx,dy)||1,
+ bx0=k>1?q[0]+dx/L*(w/2+3):q[0]+w/2+5,by0=k>1?q[1]+dy/L*(h/2+3):q[1]-h/2-3,CW=cv.width/(devicePixelRatio||1),CH=cv.height/(devicePixelRatio||1),bx=FSC>1?Math.max(w/2+4,Math.min(CW-w/2-4,bx0)):bx0,by=FSC>1?Math.max(h/2+4,Math.min(CH-h/2-4,by0)):by0,x=bx-w/2,y=by-h/2;
  ctx.globalAlpha=a;ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],3,0,7);ctx.fill();
  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
  ctx.fillStyle=cs.getPropertyValue('--pan');ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();
@@ -214,10 +216,10 @@ const fh=(deg,p=2)=>S.sex?hms(deg/15):(deg/15).toFixed(p)+'h';
 const fd=(deg,sg,p=1)=>S.sex?dms(deg,sg):(sg&&deg>0?'+':'')+deg.toFixed(p)+'°';
 function draw(){
  const dpr=devicePixelRatio||1,w=WID?WSZ:innerWidth,hh=WID?WSZ:innerHeight;if(cv.width!=Math.round(w*dpr)||cv.height!=Math.round(hh*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr)}
- ctx.setTransform(dpr,0,0,dpr,0,0);const WM=WID||S.tab==3,WSV=WM?[S.yaw,S.pitch,S.ref,S.zoom,SKYOP,GRDOP]:null;if(WM){S.yaw=-2.356194490192345;S.pitch=.5235987755982988;S.ref=0;S.zoom=1;SKYOP=1;GRDOP=.2}
+ ctx.setTransform(dpr,0,0,dpr,0,0);const WM=WID||S.tab==3,WSV=WM?[S.yaw,S.pitch,S.ref,S.zoom,SKYOP,GRDOP]:null;if(WM){S.yaw=Math.PI;S.pitch=0;FSC=2;FLAT=true;S.ref=0;S.zoom=1;SKYOP=1;GRDOP=.2}
  W=w;cx=w/2;cy=WM?hh/2:(hh-30)/2;R=WM?Math.min(w,hh)*.36:Math.min(w,hh-56)*.34*S.zoom;BAS=refBasis();groundSetup();
  FG=getComputedStyle(document.body).color;const mut=getComputedStyle(document.body).getPropertyValue('--mut');
- ctx.clearRect(0,0,w,hh);HOT=[];LBL=[];if(WM){try{drawWidget()}finally{[S.yaw,S.pitch,S.ref,S.zoom]=WSV;SKYOP=WSV[4];GRDOP=WSV[5]}return}if(S.tab==1){drawTri();triPanel();return}if(S.tab==2){drawGal();galPanel();return}ctx.textBaseline='alphabetic';
+ ctx.clearRect(0,0,w,hh);HOT=[];LBL=[];if(WM){try{drawWidget()}finally{[S.yaw,S.pitch,S.ref,S.zoom]=WSV;SKYOP=WSV[4];GRDOP=WSV[5];FSC=1;FLAT=false}return}if(S.tab==1){drawTri();triPanel();return}if(S.tab==2){drawGal();galPanel();return}ctx.textBaseline='alphabetic';
  // horizon disc
  ctx.beginPath();for(let a=0;a<=360;a+=5){const q=proj(scn(0,a,0));a?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}
  SKYON=0;if(OBJ[S.obj].sun||S.tm==2||S.tm==4){SKYON=1;skyDome()}drawGround();
@@ -355,9 +357,9 @@ function skyDome(){
  ctx.save();hemiPath([0,0,1]);ctx.clip();
  const g=ctx.createRadialGradient(z[0],z[1],0,z[0],z[1],R*1.35);g.addColorStop(0,top);g.addColorStop(1,bot);ctx.globalAlpha=SKYOP;ctx.fillStyle=g;ctx.fillRect(cx-R,cy-R,2*R,2*R);ctx.globalAlpha=1;
  const night=Math.max(0,Math.min(1,(-5-h)/10));
- if(night>0)SKY.forEach(v=>{const s=eq2s(v);if(s[2]<.03)return;const q=proj(s);ctx.globalAlpha=night*Math.min(1,SKYOP*2.2)*(q[2]<0?1:.35)*gf(q);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],v[3]*.8,0,7);ctx.fill()});
+ if(night>0)SKY.forEach(v=>{const s=eq2s(v);if(s[2]<.03)return;const q=proj(s);ctx.globalAlpha=night*Math.min(1,SKYOP*2.2)*((FLAT||q[2]<0)?1:.35)*gf(q);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],v[3]*.8,0,7);ctx.fill()});
  ctx.globalAlpha=1;
- if(h>-8){const q=proj(sv),w=Math.max(0,Math.min(1,(h+8)/16))*Math.min(1,SKYOP*2.2),gl=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],R*.8);gl.addColorStop(0,`rgba(255,244,214,${.6*w})`);gl.addColorStop(.35,`rgba(255,214,150,${.25*w})`);gl.addColorStop(1,'rgba(255,200,120,0)');ctx.globalAlpha=q[2]<0?1:.45;ctx.fillStyle=gl;ctx.fillRect(cx-R,cy-R,2*R,2*R)}
+ if(h>-8){const q=proj(sv),w=Math.max(0,Math.min(1,(h+8)/16))*Math.min(1,SKYOP*2.2),gl=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],R*.8);gl.addColorStop(0,`rgba(255,244,214,${.6*w})`);gl.addColorStop(.35,`rgba(255,214,150,${.25*w})`);gl.addColorStop(1,'rgba(255,200,120,0)');ctx.globalAlpha=(FLAT||q[2]<0)?1:.45;ctx.fillStyle=gl;ctx.fillRect(cx-R,cy-R,2*R,2*R)}
  ctx.restore();ctx.globalAlpha=1}
 let lastRows=[];
 function timeRows(){
@@ -667,13 +669,12 @@ function drawWidget(){
  SKYON=1;skyDome();drawGround();
  ctx.strokeStyle='rgba(207,227,234,.28)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
  SOLID=0;line(t=>scn(0,t,0),0,360,COL[0],1.1);line(t=>scn(2,t,0),0,360,COL[2],.9);line(t=>scn(3,t,0),0,360,COL[3],.9);
- SOLID=1;const lh=LST/15,th='θ '+Math.floor(lh)+'h '+String(Math.floor((lh%1)*60)).padStart(2,'0')+'m';
+ SOLID=1;const lh=LST/15,th='θ '+Math.floor(lh)+'h'+String(Math.floor((lh%1)*60)).padStart(2,'0');
  bandG(t=>scn(1,t,0),0,LST,CS,1,1.13);line(t=>scn(1,t,0),0,LST,CS,1.5,1.13);arrowEnd(t=>scn(1,t,0),0,LST,CS,1.13);arcLabel(t=>scn(1,t,0),LST/2,th,CS,1.27);
- SOLID=0;[['N',0],['E',90],['S',180],['W',270]].forEach(([t,az])=>labText(scn(0,az,0),t,COL[0]));
- lab(scn(2,0,0),'♈',COL[2],1,6,-6,1);
- const P=planetsEq(T.d),b=R/380,sq=proj(eq2s(P.sun));ctx.globalAlpha=(sq[2]<0?1:.7)*gf(sq);drawStar(sq,'#fff1c8',b*1.15);ctx.globalAlpha=1;
- P.list.forEach(p=>{const q=proj(eq2s(p.v));ctx.globalAlpha=(q[2]<0?1:.7)*gf(q);drawPlanet(p,q,sq);ctx.globalAlpha=1;
-  LBL.push(()=>{ctx.globalAlpha=(q[2]<0?1:.6)*gf(q);ctx.font='12px "Segoe UI Symbol","Apple Symbols",system-ui,sans-serif';ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--sky');ctx.strokeText(p.sym,q[0]+5,q[1]-4);ctx.fillStyle=p.col;ctx.fillText(p.sym,q[0]+5,q[1]-4);ctx.globalAlpha=1})});
+ SOLID=0;lab(scn(2,0,0),'♈',COL[2],1,6,-6,1);
+ const P=planetsEq(T.d),b=R/380,sq=proj(eq2s(P.sun));ctx.globalAlpha=1;drawSun(sq,R/280);ctx.globalAlpha=1;
+ P.list.forEach(p=>{const q=proj(eq2s(p.v));ctx.globalAlpha=1;drawPlanet(p,q,sq);ctx.globalAlpha=1;
+  LBL.push(()=>{ctx.globalAlpha=1;ctx.font='12px "Segoe UI Symbol","Apple Symbols",system-ui,sans-serif';ctx.textAlign='left';ctx.lineWidth=3*FSC;ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--sky');ctx.strokeText(p.sym,q[0]+5*FSC,q[1]-4*FSC);ctx.fillStyle=p.col;ctx.fillText(p.sym,q[0]+5*FSC,q[1]-4*FSC);ctx.globalAlpha=1})});
  FL()}
 function applyMode(){WID=location.hash==='#widget'||MOB;document.body.classList.toggle('wd',WID);dirty=1}
 function renderSide(){const g=(a,b)=>LES.slice(a,b).map((l,j)=>`<button data-i="${a+j}" class="${a+j==S.lesson?'on':''}">${l[0]}</button>`).join('');
