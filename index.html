@@ -217,7 +217,7 @@ const fd=(deg,sg,p=1)=>S.sex?dms(deg,sg):(sg&&deg>0?'+':'')+deg.toFixed(p)+'°';
 function draw(){
  const dpr=devicePixelRatio||1,w=WID?WSZ:innerWidth,hh=WID?WSZ:innerHeight;if(cv.width!=Math.round(w*dpr)||cv.height!=Math.round(hh*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr)}
  ctx.setTransform(dpr,0,0,dpr,0,0);const WM=WID||S.tab==3,WSV=WM?[S.yaw,S.pitch,S.ref,S.zoom,SKYOP,GRDOP]:null;if(WM){S.yaw=Math.PI;S.pitch=0;FSC=2;FLAT=true;S.ref=0;S.zoom=1;SKYOP=1;GRDOP=.2}
- W=w;cx=w/2;cy=WM?hh/2:(hh-30)/2;R=WM?Math.min(w,hh)*.36:Math.min(w,hh-56)*.34*S.zoom;BAS=refBasis();groundSetup();
+ W=w;cx=w/2;cy=WM?hh/2:(hh-30)/2;R=WM?Math.min(w,hh)*(WID?.5:.44)-(WID?1:0):Math.min(w,hh-56)*.34*S.zoom;BAS=refBasis();groundSetup();
  FG=getComputedStyle(document.body).color;const mut=getComputedStyle(document.body).getPropertyValue('--mut');
  ctx.clearRect(0,0,w,hh);HOT=[];LBL=[];if(WM){try{drawWidget()}finally{[S.yaw,S.pitch,S.ref,S.zoom]=WSV;SKYOP=WSV[4];GRDOP=WSV[5];FSC=1;FLAT=false}return}if(S.tab==1){drawTri();triPanel();return}if(S.tab==2){drawGal();galPanel();return}ctx.textBaseline='alphabetic';
  // horizon disc
@@ -652,7 +652,7 @@ function helioV(el,Tc){const g=i=>el[i][0]+el[i][1]*Tc,a=g(0),e=g(1),I=g(2)*D,L=
  return[(co*cO-so*sO*cI)*xp+(-so*cO-co*sO*cI)*yp,(co*sO+so*cO*cI)*xp+(-so*sO+co*cO*cI)*yp,(so*sI)*xp+(co*sI)*yp]}
 function planetsEq(d){const Tc=d/36525,eh=helioV(EARTH,Tc);return{sun:vnrm(eclEq(eh.map(x=>-x))),list:PEL.map(p=>{const h=helioV(p.el,Tc);return{n:p.n,sym:p.sym,col:p.col,sz:p.sz,v:vnrm(eclEq([h[0]-eh[0],h[1]-eh[1],h[2]-eh[2]]))}})}}
 const PLK={Mercury:{b:'#908b86',r:.03},Venus:{b:'#ead7a6',r:.052},Mars:{b:'#c4552f',r:.036},Jupiter:{b:'#d2a979',r:.068},Saturn:{b:'#e3cf98',r:.056},Uranus:{b:'#9fe0e6',r:.037},Neptune:{b:'#3e62d6',r:.035}};
-function drawPlanet(p,q,sq){const k=PLK[p.n],r=Math.max(2.4,R*k.r),x=q[0],y=q[1];let dx=sq[0]-x,dy=sq[1]-y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+function drawPlanet(p,q,sq){const k=PLK[p.n],r=Math.max(4.8,R*k.r*2),x=q[0],y=q[1];let dx=sq[0]-x,dy=sq[1]-y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
  ctx.save();
  if(p.n==='Saturn'){ctx.lineWidth=Math.max(1.5,r*.42);ctx.strokeStyle='rgba(222,202,150,.85)';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.52,-.35,Math.PI,2*Math.PI);ctx.stroke()}
  ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.clip();ctx.fillStyle=k.b;ctx.fillRect(x-r,y-r,2*r,2*r);
@@ -665,17 +665,23 @@ function drawPlanet(p,q,sq){const k=PLK[p.n],r=Math.max(2.4,R*k.r),x=q[0],y=q[1]
  if(p.n==='Saturn'){ctx.lineWidth=Math.max(1.5,r*.42);ctx.strokeStyle='rgba(222,202,150,.9)';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.52,-.35,0,Math.PI);ctx.stroke()}
  ctx.restore()}
 const MOB=typeof navigator!=='undefined'&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||((navigator.maxTouchPoints||0)>1&&/Mac/.test(navigator.platform||'')));
+function drawComp(lh){const r=40,x=cx-R+r+4,y=cy+R-r-4,SANS='-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif',h=Math.floor(lh),m=String(Math.floor((lh%1)*60)).padStart(2,'0');
+ ctx.save();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='rgba(8,16,22,.8)';ctx.fill();
+ ctx.lineWidth=5;ctx.strokeStyle='rgba(207,227,234,.16)';ctx.beginPath();ctx.arc(x,y,r-5,0,7);ctx.stroke();
+ ctx.strokeStyle=CS;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y,r-5,-Math.PI/2,-Math.PI/2+lh/24*2*Math.PI);ctx.stroke();ctx.lineCap='butt';
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=CS;ctx.font='600 13px '+SANS;ctx.fillText('θ',x,y-12*FSC);
+ ctx.fillStyle='#ffffff';ctx.font='600 10px '+SANS;ctx.fillText(h+'h'+m,x,y+9*FSC);ctx.textBaseline='alphabetic';ctx.restore()}
 function drawWidget(){
  SKYON=1;skyDome();drawGround();
  ctx.strokeStyle='rgba(207,227,234,.28)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
  SOLID=0;line(t=>scn(0,t,0),0,360,COL[0],1.1);line(t=>scn(2,t,0),0,360,COL[2],.9);line(t=>scn(3,t,0),0,360,COL[3],.9);
  SOLID=1;const lh=LST/15,th='θ '+Math.floor(lh)+'h'+String(Math.floor((lh%1)*60)).padStart(2,'0');
- bandG(t=>scn(1,t,0),0,LST,CS,1,1.13);line(t=>scn(1,t,0),0,LST,CS,1.5,1.13);arrowEnd(t=>scn(1,t,0),0,LST,CS,1.13);arcLabel(t=>scn(1,t,0),LST/2,th,CS,1.27);
+ bandG(t=>scn(1,t,0),0,LST,CS,.88,1);line(t=>scn(1,t,0),0,LST,CS,1.5,1);arrowEnd(t=>scn(1,t,0),0,LST,CS,1);
  SOLID=0;lab(scn(2,0,0),'♈',COL[2],1,6,-6,1);
  const P=planetsEq(T.d),b=R/380,sq=proj(eq2s(P.sun));ctx.globalAlpha=1;drawSun(sq,R/280);ctx.globalAlpha=1;
- P.list.forEach(p=>{const q=proj(eq2s(p.v));ctx.globalAlpha=1;drawPlanet(p,q,sq);ctx.globalAlpha=1;
-  LBL.push(()=>{ctx.globalAlpha=1;ctx.font='12px "Segoe UI Symbol","Apple Symbols",system-ui,sans-serif';ctx.textAlign='left';ctx.lineWidth=3*FSC;ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--sky');ctx.strokeText(p.sym,q[0]+5*FSC,q[1]-4*FSC);ctx.fillStyle=p.col;ctx.fillText(p.sym,q[0]+5*FSC,q[1]-4*FSC);ctx.globalAlpha=1})});
- FL()}
+ P.list.forEach(p=>{const q=proj(eq2s(p.v)),rr=Math.max(4.8,R*PLK[p.n].r*2),off=(p.n==='Saturn'?rr*2.1:rr)+3*FSC;ctx.globalAlpha=1;drawPlanet(p,q,sq);ctx.globalAlpha=1;
+  LBL.push(()=>{ctx.globalAlpha=1;ctx.font='24px "Segoe UI Symbol","Apple Symbols",system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=4*FSC;ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--sky');ctx.strokeText(p.sym,q[0]+off,q[1]);ctx.fillStyle=p.col;ctx.fillText(p.sym,q[0]+off,q[1]);ctx.textBaseline='alphabetic';ctx.globalAlpha=1})});
+ FL();drawComp(lh)}
 function applyMode(){WID=location.hash==='#widget'||MOB;document.body.classList.toggle('wd',WID);dirty=1}
 function renderSide(){const g=(a,b)=>LES.slice(a,b).map((l,j)=>`<button data-i="${a+j}" class="${a+j==S.lesson?'on':''}">${l[0]}</button>`).join('');
  $('les').innerHTML='<div class="gl">Coordinate systems</div>'+g(0,5);
