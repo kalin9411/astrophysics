@@ -664,7 +664,6 @@ function drawPlanet(p,q,sq){const k=PLK[p.n],r=Math.max(4.8,R*k.r*2),x=q[0],y=q[
  ctx.restore();
  if(p.n==='Saturn'){ctx.lineWidth=Math.max(1.5,r*.42);ctx.strokeStyle='rgba(222,202,150,.9)';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.52,-.35,0,Math.PI);ctx.stroke()}
  ctx.restore()}
-const MOB=typeof navigator!=='undefined'&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||((navigator.maxTouchPoints||0)>1&&/Mac/.test(navigator.platform||'')));
 function drawComp(lh){const SANS='-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif',K=Math.PI/180,rc=R*1.2,a0=172*K,a1=100*K,pr=Math.max(0,Math.min(1,lh/24)),aEnd=a0+(a1-a0)*pr,h=Math.floor(lh),m=String(Math.floor((lh%1)*60)).padStart(2,'0');
  ctx.save();ctx.globalAlpha=1;ctx.lineCap='round';ctx.lineWidth=13;
  ctx.strokeStyle='rgba(180,140,240,.24)';ctx.beginPath();ctx.arc(cx,cy,rc,a1,a0);ctx.stroke();
@@ -686,7 +685,7 @@ function drawWidget(){
  P.list.forEach(p=>{const q=proj(eq2s(p.v)),rr=Math.max(4.8,R*PLK[p.n].r*2),off=(p.n==='Saturn'?rr*2.1:rr)+3*FSC;ctx.globalAlpha=1;drawPlanet(p,q,sq);ctx.globalAlpha=1;
   LBL.push(()=>{ctx.globalAlpha=1;ctx.font='24px "Segoe UI Symbol","Apple Symbols",system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=4*FSC;ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--sky');ctx.strokeText(p.sym,q[0]+off,q[1]);ctx.fillStyle=p.col;ctx.fillText(p.sym,q[0]+off,q[1]);ctx.textBaseline='alphabetic';ctx.globalAlpha=1})});
  FL();drawComp(lh)}
-function applyMode(){WID=location.hash==='#widget'||MOB;document.body.classList.toggle('wd',WID);dirty=1}
+function applyMode(){WID=location.hash==='#widget';document.body.classList.toggle('wd',WID);dirty=1}
 function renderSide(){const g=(a,b)=>LES.slice(a,b).map((l,j)=>`<button data-i="${a+j}" class="${a+j==S.lesson?'on':''}">${l[0]}</button>`).join('');
  $('les').innerHTML='<div class="gl">Coordinate systems</div>'+g(0,5);
  $('card').innerHTML=`<b>${LES[S.lesson][0]}</b><p>${TXT[S.lesson]}</p><div class="fm">${FM[S.lesson]}</div><div id="live"></div><canvas id="pv" width="600" height="360"></canvas>`}
@@ -762,7 +761,7 @@ $('tri').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-r]')
 $('csys').onchange=()=>{cusLabels();cusFill()};$('capply').onclick=cusApply;$('cx1').onkeydown=$('cx2').onkeydown=e=>{if(e.key==='Enter')cusApply()};cusLabels();cusFill();
 let TIPP=0;$('tri').addEventListener('pointermove',e=>{const tp=e.target.closest('[data-tip]'),te=$('tip');if(!tp||!tp.dataset.tip){if(TIPP){te.style.display='none';TIPP=0}return}te.innerHTML='<b>Produces</b><br>'+tp.dataset.tip;te.style.display='block';TIPP=1;te.style.left=Math.min(e.clientX+14,innerWidth-te.offsetWidth-8)+'px';te.style.top=Math.min(e.clientY+14,innerHeight-te.offsetHeight-8)+'px'});
 $('tri').addEventListener('pointerleave',()=>{$('tip').style.display='none';TIPP=0});
-initWheels();initRulers();applyMode();addEventListener('hashchange',()=>{if(WID!==(location.hash==='#widget'||MOB))location.reload()});setInterval(()=>{if(WID)$('now').onclick()},60000);
+initWheels();initRulers();applyMode();addEventListener('hashchange',()=>{if(WID!==(location.hash==='#widget'))location.reload()});setInterval(()=>{if(WID)$('now').onclick()},60000);
 $('dy').max=YL-1;$('ut').value=UT;$('dy').value=DAY;
 upd();ui();renderSide();requestAnimationFrame(loop);
 </script></body></html>
